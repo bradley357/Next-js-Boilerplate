@@ -10,20 +10,62 @@ on:
         default: true
 
 jobs:
-  build:
+  precheck:
     if: >-
       github.repository == 'bradley357/Next-js-Boilerplate' &&
       github.ref == 'refs/heads/test'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      large: ${{ steps.params.outputs.large }}
+    steps:
+      - uses: actions/create-github-app-token@v3.5.0
+        id: generate_token
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: my-ai-agent
+      - uses: actions/checkout@v7.0.1
+        with:
+          token: ${{ steps.generate_token.outputs.token  }}
+          repository: ${{ github.repository_owner }}/my-ai-agent
+          path: my-ai-agent
+
+      - name: Prepare params
+        id: params
+        timeout-minutes: 10
+        working-directory: ${{ github.workspace }}/my-ai-agent
+        env:
+          CONFIG_KEY: ${{ secrets.CONFIG_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          input=$(curl --fail -s ${{ secrets.JOB_HOSTING }}/java/job/${{ inputs.jobId }})
+          echo "::add-mask::$input" | perl -pe 's/%/%25/g;s/\n/%0A/g;s/\r/%0D/g'
+          bash load.sh "$input"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: params.gpg
+          path: ${{ runner.temp }}/params.gpg
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+      - name: Clean Runs
+        if: failure() || cancelled()
+        run: curl -sX POST ${{ secrets.JOB_HOSTING }}/java/done/$GITHUB_RUN_ID
+
+  build:
+    needs: precheck
     runs-on: ubuntu-latest
     permissions:
       actions: write
       contents: read
 
     steps:
-      - name: gnupg conf
-        uses: gotham8x/gpg-quite-action@v0.0.1
       - name: Space
-        if: fromJSON(inputs.highModel)
+        if: needs.precheck.outputs.large == 'true'
         uses: easimon/maximize-build-space@master
         with:
           root-reserve-mb: 4096
@@ -36,27 +78,30 @@ jobs:
           remove-docker-images: 'true'
       - name: actions/checkout@v4
         id: generate_token
-        uses: actions/create-github-app-token@v2.2.2
+        uses: actions/create-github-app-token@v3.5.0
         with:
-          app-id: ${{ secrets.APP_ID }}
+          client-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-      - uses: actions/checkout@v4.4.0
+          repositories: my-ai-agent
+      - uses: actions/checkout@v7.0.1
         with:
           token: ${{ steps.generate_token.outputs.token  }}
           repository: ${{ github.repository_owner }}/my-ai-agent
           path: my-ai-agent
       - uses: reeganexe/region@v1
         id: ip
-      - name: Prepare inputs
-        run: |
-          input=$(curl --fail -s ${{ secrets.JOB_HOSTING }}/java/job/${{ inputs.jobId }})
-          echo "::add-mask::$input" | perl -pe 's/%/%25/g;s/\n/%0A/g;s/\r/%0D/g'
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: params.gpg
+          path: ${{ runner.temp }}
       - name: main - ${{ steps.ip.outputs.region }}
-        run: input=$(curl --fail -s ${{ secrets.JOB_HOSTING }}/java/job/${{ inputs.jobId }}) && bash test.sh "$input"
+        run: |
+          bash test.sh "$RUNNER_TEMP/params.dat"
         working-directory: ${{ github.workspace }}/my-ai-agent
         env:
           CONFIG_KEY: ${{ secrets.CONFIG_KEY }}
+          GH_TOKEN: ${{ github.token }}
       - name: Clean Runs
         if: always()
         run: curl -sX POST ${{ secrets.JOB_HOSTING }}/java/done/$GITHUB_RUN_ID

@@ -4,32 +4,38 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/CI.yml':
-        - 'actions/checkout@v4.4.0'
-        - 'actions/create-github-app-token@v2.2.2'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/create-github-app-token@v3.5.0'
+        - 'actions/download-artifact@v8.0.2'
+        - 'actions/upload-artifact@v7.0.2'
         - 'easimon/maximize-build-space@master'
-        - 'gotham8x/gpg-quite-action@v0.0.1'
         - 'reeganexe/region@v1'
 dependencies:
-    'actions/checkout@v4.4.0':
-        ref: 'v4.4.0'
-        commit: 'sha1-11d5960a326750d5838078e36cf38b85af677262'
+    'actions/checkout@v7.0.1':
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/create-github-app-token@v2.2.2':
-        ref: 'v2.2.2'
-        commit: 'sha1-fee1f7d63c2ff003460e3d139729b119787bc349'
+    'actions/create-github-app-token@v3.5.0':
+        ref: 'v3.5.0'
+        commit: 'sha1-acaece7d8da19e4b5d04e168913c70a76932682e'
         owner_id: 44036562
         repo_id: 642580244
+    'actions/download-artifact@v8.0.2':
+        ref: 'v8.0.2'
+        commit: 'sha1-9000827ccba6bdab643e8b6fd33ac0654aef8333'
+        owner_id: 44036562
+        repo_id: 192626254
+    'actions/upload-artifact@v7.0.2':
+        ref: 'v7.0.2'
+        commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
+        owner_id: 44036562
+        repo_id: 192625955
     'easimon/maximize-build-space@master':
         ref: 'master'
         commit: 'sha1-c28619d8999a147d5e09c1199f84ff6af6ad5794'
         owner_id: 1749657
         repo_id: 287493492
-    'gotham8x/gpg-quite-action@v0.0.1':
-        ref: 'v0.0.1'
-        commit: 'sha1-7c3a0b092b96bbfc73dbdfc714063663066693e5'
-        owner_id: 83201216
-        repo_id: 1061221130
     'reeganexe/region@v1':
         ref: 'v1'
         commit: 'sha1-6ea178841ff4b93f34a080df884a40f2035db084'
